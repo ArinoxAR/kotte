@@ -8,6 +8,7 @@
 #include "kotte/spatial_grid.hpp"
 #include "kotte/tile_map.hpp"
 #include "kotte/window.hpp"
+#include "kotte/input.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -164,6 +165,7 @@ namespace kotte
         std::vector<EntityHandle> pickup_handles_;
 
         Window window_; // Constructed first, destroyed last.
+        InputSystem input_;
         Camera camera_;
         Random random_;
         Random initial_entity_random_state_;

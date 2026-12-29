@@ -25,6 +25,8 @@ namespace kotte
             static_cast<float>(map_.height() * tile_size_)}, spatial_cell_size_}
         , seed_{seed}{
         initial_entity_random_state_ = random_;
+        
+        input_.load_from_file("config/controls.cfg");
 
         populate_entities();
         spawn_initial_pickup();
@@ -69,29 +71,39 @@ namespace kotte
         collision_diagnostics_ = {};
     }
 
-    void Application::collect_frame_actions() noexcept{
-        if(IsKeyPressed(KEY_ESCAPE) || IsKeyPressed(KEY_Q)){
+    void Application::collect_frame_actions() noexcept {
+        if (input_.is_pressed(GameAction::quit)) {
             request_exit();
         }
-        frame_actions_.restart_round = IsKeyPressed(KEY_R);
-        frame_actions_.place_bomb = IsKeyPressed(KEY_SPACE);
 
-        Vector2& movement_direction = frame_actions_.player_movement_direction;
-        if(IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A)){
+        frame_actions_.restart_round =
+            input_.is_pressed(GameAction::restart_round);
+
+        frame_actions_.place_bomb =
+            input_.is_pressed(GameAction::place_bomb);
+
+        Vector2& movement_direction =
+            frame_actions_.player_movement_direction;
+
+        if (input_.is_down(GameAction::move_left)) {
             movement_direction.x -= 1.0f;
         }
-        if(IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)){
+
+        if (input_.is_down(GameAction::move_right)) {
             movement_direction.x += 1.0f;
         }
-        if(IsKeyDown(KEY_UP) || IsKeyDown(KEY_W)){
+
+        if (input_.is_down(GameAction::move_up)) {
             movement_direction.y -= 1.0f;
         }
-        if(IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S)){
+
+        if (input_.is_down(GameAction::move_down)) {
             movement_direction.y += 1.0f;
         }
 
-        // Normalize intent before simulation so bindings cannot change movement speed.
-        if(movement_direction.x != 0.0f || movement_direction.y != 0.0f){
+        // Normalize intent so diagonal movement is not faster.
+        if (movement_direction.x != 0.0f
+            || movement_direction.y != 0.0f) {
             movement_direction = Vector2Normalize(movement_direction);
         }
     }
