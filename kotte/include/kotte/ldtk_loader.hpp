@@ -5,6 +5,7 @@
 #include <vector>
 
 #include <raylib.h>
+#include "kotte/tile_map.hpp"
 
 namespace kotte
 {
@@ -34,6 +35,9 @@ namespace kotte
         explicit LdtkLoader(const std::filesystem::path& path);
 
         [[nodiscard]] const LdtkLevel& get_level(
+            const std::string& identifier) const;
+        
+        [[nodiscard]] TileMap create_tile_map(
             const std::string& identifier) const;
 
     private:

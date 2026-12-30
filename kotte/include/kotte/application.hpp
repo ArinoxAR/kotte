@@ -9,6 +9,7 @@
 #include "kotte/tile_map.hpp"
 #include "kotte/window.hpp"
 #include "kotte/input.hpp"
+#include "kotte/ldtk_loader.hpp"
 
 #include <cstddef>
 #include <cstdint>
@@ -136,7 +137,7 @@ namespace kotte
         [[nodiscard]] static Vector2 tile_centre(int column, int row) noexcept;
         [[nodiscard]] static Color entity_color(EntityKind kind) noexcept;
         [[nodiscard]] static float entity_roundness(EntityKind kind) noexcept;
-        static constexpr int tile_size_ = 40;
+        static constexpr int tile_size_ = 50;
         static constexpr int spatial_cell_tiles_ = 8;
         static constexpr float spatial_cell_size_ = tile_size_ * spatial_cell_tiles_;
         static constexpr float player_speed_ = 240.0f;
@@ -169,6 +170,7 @@ namespace kotte
         Camera camera_;
         Random random_;
         Random initial_entity_random_state_;
+        LdtkLoader ldtk_loader_;
         TileMap map_;
         EntityStore entities_;
         std::vector<EntityHandle> all_entity_handles_;

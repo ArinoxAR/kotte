@@ -152,4 +152,30 @@ namespace kotte
             "Could not find LDtk level: " + identifier
         };
     }
+
+    TileMap LdtkLoader::create_tile_map(
+        const std::string& identifier) const
+    {
+        const LdtkLevel& level = get_level(identifier);
+
+        TileMap map{ level.width, level.height };
+
+        for (int y = 0; y < level.height; ++y)
+        {
+            for (int x = 0; x < level.width; ++x)
+            {
+                const std::size_t index =
+                    static_cast<std::size_t>(y) *
+                    static_cast<std::size_t>(level.width) +
+                    static_cast<std::size_t>(x);
+
+                map.at(x, y).type =
+                    level.walls[index] == 1
+                    ? TileType::wall
+                    : TileType::floor;
+            }
+        }
+
+        return map;
+    }
 }

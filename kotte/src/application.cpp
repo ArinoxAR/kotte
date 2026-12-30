@@ -19,7 +19,8 @@ namespace kotte
         : window_{width, height, title, target_fps}
         , camera_{window_.size()}
         , random_{seed}
-        , map_{make_room(200, 120, random_)}
+        , ldtk_loader_{"levels/kotte.ldtk"}
+        , map_{ldtk_loader_.create_tile_map("level_01")}
         , spatial_grid_{{
             static_cast<float>(map_.width() * tile_size_),
             static_cast<float>(map_.height() * tile_size_)}, spatial_cell_size_}
@@ -837,41 +838,90 @@ namespace kotte
         DrawText(round_state_text, 10, window_.height() - 102, 24, RAYWHITE);
     }
 
-    void Application::populate_entities(){
-        // Match the generation density so initial creation does not repeatedly
-        // relocate slot storage. Handles remain valid even if this estimate grows.
-        entities_.reserve(map_.tile_count() / 4);
+    void Application::populate_entities()
+    {
+        const LdtkLevel& level =
+            ldtk_loader_.get_level("level_01");
 
-        const Entity player_entity{EntityKind::player, {tile_size_ * 2.5f, tile_size_ * 2.5f}};
-        player_handle_ = entities_.create(player_entity);
-        all_entity_handles_.push_back(player_handle_);
-        spatial_grid_.insert(player_handle_, entity_world_bounds(player_entity));
+        entities_.reserve(map_.tile_count() / 2);
 
-        for(int y = 1; y < map_.height() - 1; ++y){
-            for(int x = 1; x < map_.width() - 1; ++x){
-                if((x == 2 && y == 2) || map_.at(x, y).type != TileType::floor || !random_.coin_flip(0.25f)){
+        // Create crates using the LDtk crates IntGrid layer.
+        for (int y = 0; y < level.height; ++y)
+        {
+            for (int x = 0; x < level.width; ++x)
+            {
+                const std::size_t index =
+                    static_cast<std::size_t>(y) *
+                    static_cast<std::size_t>(level.width) +
+                    static_cast<std::size_t>(x);
+
+                if (level.crates[index] != 1)
+                {
                     continue;
                 }
-
-                const std::uint8_t kind_roll = random_.next<20, std::uint8_t>();
-                // Week 3's inert bomb markers are no longer needed: every bomb
-                // now enters the world through the explicit lifetime path.
-                if(kind_roll >= 15 && kind_roll < 19){
-                    continue;
-                }
-                const EntityKind kind = kind_roll < 15 ? EntityKind::crate : EntityKind::enemy;
+                
                 const Vector2 world_position{
-                    static_cast<float>(x * tile_size_ + tile_size_ / 2),
-                    static_cast<float>(y * tile_size_ + tile_size_ / 2)
+                    static_cast<float>(
+                        x * tile_size_ + tile_size_ / 2),
+                    static_cast<float>(
+                        y * tile_size_ + tile_size_ / 2)
                 };
-                const Entity new_entity{kind, world_position};
-                const EntityHandle handle = entities_.create(new_entity);
-                all_entity_handles_.push_back(handle);
-                spatial_grid_.insert(handle, entity_world_bounds(new_entity));
 
-                if(kind == EntityKind::enemy){
-                    enemy_handles_.push_back(handle);
-                }
+                const Entity new_entity{
+                    EntityKind::crate,
+                    world_position
+                };
+
+                const EntityHandle handle =
+                    entities_.create(new_entity);
+
+                all_entity_handles_.push_back(handle);
+
+                spatial_grid_.insert(
+                    handle,
+                    entity_world_bounds(new_entity));
+            }
+        }
+
+        // Create the player and enemies using LDtk entity positions.
+        for (const LdtkEntity& source_entity : level.entities)
+        {
+            EntityKind kind;
+
+            if (source_entity.identifier == "player")
+            {
+                kind = EntityKind::player;
+            }
+            else if (source_entity.identifier == "enemy")
+            {
+                kind = EntityKind::enemy;
+            }
+            else
+            {
+                continue;
+            }
+
+            const Entity new_entity{
+                kind,
+                source_entity.world_position
+            };
+
+            const EntityHandle handle =
+                entities_.create(new_entity);
+
+            all_entity_handles_.push_back(handle);
+
+            spatial_grid_.insert(
+                handle,
+                entity_world_bounds(new_entity));
+
+            if (kind == EntityKind::player)
+            {
+                player_handle_ = handle;
+            }
+            else if (kind == EntityKind::enemy)
+            {
+                enemy_handles_.push_back(handle);
             }
         }
     }
@@ -976,23 +1026,28 @@ namespace kotte
         Entity proposed_entity = entity(moving_entity_handle);
         proposed_entity.world_position = proposed_position;
 
-        // Room walls are a simple boundary rule in the current map. Test the
-        // complete visual bounds directly before asking the grid about entities.
-        const Rectangle proposed_world_bounds = entity_world_bounds(proposed_entity);
+        // Keep enemy collision bounds inside the playable area to prevent movement outside the map
+        const Rectangle proposed_collision_bounds =
+            entity_collision_bounds(proposed_entity);
+
         const float floor_left = static_cast<float>(tile_size_);
         const float floor_top = static_cast<float>(tile_size_);
-        const float floor_right = static_cast<float>((map_.width() - 1) * tile_size_);
-        const float floor_bottom = static_cast<float>((map_.height() - 1) * tile_size_);
-        const bool leaves_room = proposed_world_bounds.x < floor_left
-            || proposed_world_bounds.y < floor_top
-            || proposed_world_bounds.x + proposed_world_bounds.width > floor_right
-            || proposed_world_bounds.y + proposed_world_bounds.height > floor_bottom;
-        if(leaves_room){
+        const float floor_right =
+            static_cast<float>((map_.width() - 1) * tile_size_);
+        const float floor_bottom =
+            static_cast<float>((map_.height() - 1) * tile_size_);
+
+        const bool leaves_room =
+            proposed_collision_bounds.x < floor_left
+            || proposed_collision_bounds.y < floor_top
+            || proposed_collision_bounds.x + proposed_collision_bounds.width > floor_right
+            || proposed_collision_bounds.y + proposed_collision_bounds.height > floor_bottom;
+
+        if (leaves_room)
+        {
             ++collision_diagnostics_.boundary_blocks;
             return true;
         }
-
-        const Rectangle proposed_collision_bounds = entity_collision_bounds(proposed_entity);
 
         // Broad phase: query nearby candidates using the proposed bounds.
         const SpatialQuery spatial_query = spatial_grid_.query(proposed_collision_bounds);
