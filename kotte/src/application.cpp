@@ -684,12 +684,28 @@ namespace kotte
                 const Vector2 screen_position =
                     camera_.world_to_screen(world_position);
 
-                DrawRectangle(
-                    static_cast<int>(std::floor(screen_position.x)),
-                    static_cast<int>(std::floor(screen_position.y)),
-                    tile_size_,
-                    tile_size_,
-                    floor_colors_[map_.at(x, y).variation % 3]
+                // 50 × 45 floor texture will be drawn inside each 50 × 50 tile without stretching
+                const Rectangle floor_source{
+                    0.0f,
+                    0.0f,
+                    static_cast<float>(floor_texture.width),
+                    static_cast<float>(floor_texture.height)
+                };
+
+                const Rectangle floor_destination{
+                    screen_position.x,
+                    screen_position.y,
+                    static_cast<float>(tile_size_) + 1.0f,
+                    static_cast<float>(tile_size_) + 1.0f
+                };
+
+                DrawTexturePro(
+                    floor_texture,
+                    floor_source,
+                    floor_destination,
+                    Vector2{ 0.0f, 0.0f },
+                    0.0f,
+                    WHITE
                 );
 
                 ++tiles_rendered;
@@ -700,7 +716,7 @@ namespace kotte
         const LdtkLevel& current_level =
             ldtk_loader_.get_level("level_01");
 
-        // Draw individual wall tiles using LDtk source rectangles.
+        // Draw wall tiles using their LDtk source rectangles.
         for (const LdtkTile& tile : current_level.wall_tiles)
         {
             const Rectangle world_bounds{
@@ -727,41 +743,6 @@ namespace kotte
 
             DrawTexturePro(
                 wall_texture,
-                tile.source_rectangle,
-                destination,
-                Vector2{ 0.0f, 0.0f },
-                0.0f,
-                WHITE
-            );
-        }
-
-        // Draw individual crate tiles using LDtk source rectangles.
-        for (const LdtkTile& tile : current_level.crate_tiles)
-        {
-            const Rectangle world_bounds{
-                tile.world_position.x,
-                tile.world_position.y,
-                static_cast<float>(tile_size_),
-                static_cast<float>(tile_size_)
-            };
-
-            if (!CheckCollisionRecs(world_bounds, world_view))
-            {
-                continue;
-            }
-
-            const Vector2 screen_position =
-                camera_.world_to_screen(tile.world_position);
-
-            const Rectangle destination{
-                screen_position.x,
-                screen_position.y,
-                static_cast<float>(tile_size_),
-                static_cast<float>(tile_size_)
-            };
-
-            DrawTexturePro(
-                crate_texture,
                 tile.source_rectangle,
                 destination,
                 Vector2{ 0.0f, 0.0f },
@@ -811,12 +792,6 @@ namespace kotte
                 continue;
             }
 
-            // Crates are rendered from LDtk tile data above.
-            if (visible_candidate->kind == EntityKind::crate)
-            {
-                continue;
-            }
-
             Rectangle bounds = entity_world_bounds(*visible_candidate);
             ++exact_visibility_tests;
             if(!CheckCollisionRecs(bounds, world_view)){
@@ -841,19 +816,34 @@ namespace kotte
             if (visible_candidate->kind == EntityKind::crate)
             {
                 command.texture = crate_texture;
-                command.source_rectangle = {
-                    0.0f,
-                    0.0f,
-                    static_cast<float>(crate_texture.width),
-                    static_cast<float>(crate_texture.height)
-                };
 
+                // Find the original LDtk tile belonging to this live crate.
                 const Vector2 crate_top_left{
                     visible_candidate->world_position.x -
-                    static_cast<float>(tile_size_) / 2.0f,
+                        static_cast<float>(tile_size_) / 2.0f,
+
                     visible_candidate->world_position.y -
-                    static_cast<float>(tile_size_) / 2.0f
+                        static_cast<float>(tile_size_) / 2.0f
                 };
+
+                const auto tile_iterator = std::find_if(
+                    current_level.crate_tiles.begin(),
+                    current_level.crate_tiles.end(),
+                    [&crate_top_left](const LdtkTile& tile)
+                    {
+                        return tile.world_position.x == crate_top_left.x
+                            && tile.world_position.y == crate_top_left.y;
+                    }
+                );
+
+                if (tile_iterator == current_level.crate_tiles.end())
+                {
+                    continue;
+                }
+
+                // Use the exact source rectangle selected by LDtk.
+                command.source_rectangle =
+                    tile_iterator->source_rectangle;
 
                 const Vector2 crate_screen_position =
                     camera_.world_to_screen(crate_top_left);
@@ -1079,7 +1069,7 @@ namespace kotte
 
     void Application::spawn_initial_pickup() {
         const Vector2 pickup_position_1{
-            tile_size_ * 30.5f,
+            tile_size_ * 10.5f,
             tile_size_ * 10.5f + 50.0f
         };
 
@@ -1140,36 +1130,111 @@ namespace kotte
         return entity(player_handle_);
     }
 
-    Rectangle Application::entity_world_bounds(const Entity& entity) const noexcept{
-        Vector2 size{};
-        switch(entity.kind){
-        case EntityKind::player: size = {24.0f, 32.0f}; break;
-        case EntityKind::bomb: size = {22.0f, 22.0f}; break;
-        case EntityKind::crate: size = {36.0f, 48.0f}; break;
-        case EntityKind::enemy: size = {28.0f, 30.0f}; break;
-        case EntityKind::pickup: size = {18.0f, 18.0f}; break;
+    Rectangle Application::entity_world_bounds(
+        const Entity& entity) const noexcept
+    {
+        if (entity.kind == EntityKind::crate)
+        {
+            return {
+                entity.world_position.x -
+                    static_cast<float>(tile_size_) / 2.0f,
+
+                entity.world_position.y -
+                    static_cast<float>(tile_size_) / 2.0f,
+
+                static_cast<float>(tile_size_),
+                static_cast<float>(tile_size_)
+            };
         }
 
-        const Vector2 top_left = entity.world_position - Vector2{size.x / 2.0f, size.y};
-        return {top_left.x, top_left.y, size.x, size.y};
-    }
-
-    Rectangle Application::entity_collision_bounds(const Entity& entity) const noexcept{
-        // Collision uses a smaller footprint around the part touching the
-        // floor. The complete visual rectangle remains in the spatial grid so
-        // broad-phase queries conservatively find every possible contact.
         Vector2 size{};
-        switch(entity.kind){
-        case EntityKind::player: size = {20.0f, 16.0f}; break;
-        case EntityKind::bomb: size = {18.0f, 12.0f}; break;
-        case EntityKind::crate: size = {32.0f, 32.0f}; break;
-        case EntityKind::enemy: size = {24.0f, 14.0f}; break;
-        case EntityKind::pickup: size = {16.0f, 12.0f}; break;
+
+        switch (entity.kind)
+        {
+        case EntityKind::player:
+            size = { 24.0f, 32.0f };
+            break;
+
+        case EntityKind::bomb:
+            size = { 22.0f, 22.0f };
+            break;
+
+        case EntityKind::crate:
+            break;
+
+        case EntityKind::enemy:
+            size = { 28.0f, 30.0f };
+            break;
+
+        case EntityKind::pickup:
+            size = { 18.0f, 18.0f };
+            break;
         }
 
-        const Vector2 top_left = entity.world_position - Vector2{size.x / 2.0f, size.y};
-        return {top_left.x, top_left.y, size.x, size.y};
+        const Vector2 top_left =
+            entity.world_position -
+            Vector2{ size.x / 2.0f, size.y };
+
+        return {
+            top_left.x,
+            top_left.y,
+            size.x,
+            size.y
+        };
     }
+
+    Rectangle Application::entity_collision_bounds(
+    const Entity& entity) const noexcept
+{
+    if (entity.kind == EntityKind::crate)
+    {
+        return {
+            entity.world_position.x -
+                static_cast<float>(tile_size_) / 2.0f,
+
+            entity.world_position.y -
+                static_cast<float>(tile_size_) / 2.0f,
+
+            static_cast<float>(tile_size_),
+            static_cast<float>(tile_size_)
+        };
+    }
+
+    Vector2 size{};
+
+    switch (entity.kind)
+    {
+    case EntityKind::player:
+        size = { 20.0f, 16.0f };
+        break;
+
+    case EntityKind::bomb:
+        size = { 18.0f, 12.0f };
+        break;
+
+    case EntityKind::crate:
+        break;
+
+    case EntityKind::enemy:
+        size = { 24.0f, 14.0f };
+        break;
+
+    case EntityKind::pickup:
+        size = { 16.0f, 12.0f };
+        break;
+    }
+
+    const Vector2 top_left =
+        entity.world_position -
+        Vector2{ size.x / 2.0f, size.y };
+
+    return {
+        top_left.x,
+        top_left.y,
+        size.x,
+        size.y
+    };
+}
 
     bool Application::entity_movement_is_blocked(
         EntityHandle moving_entity_handle,

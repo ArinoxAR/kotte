@@ -11,7 +11,7 @@
 	"iid": "eb66ee90-e4f0-11f1-ab88-b73427dd6b57",
 	"jsonVersion": "1.5.3",
 	"appBuildId": 473703,
-	"nextUid": 29,
+	"nextUid": 30,
 	"identifierStyle": "Lowercase",
 	"toc": [],
 	"worldLayout": "Free",
@@ -307,6 +307,41 @@
 			"limitBehavior": "MoveLastOne",
 			"pivotX": 0,
 			"pivotY": 0,
+			"fieldDefs": []
+		},
+		{
+			"identifier": "pickup",
+			"uid": 29,
+			"tags": [],
+			"exportToToc": false,
+			"allowOutOfBounds": false,
+			"doc": null,
+			"width": 25,
+			"height": 25,
+			"resizableX": false,
+			"resizableY": false,
+			"minWidth": null,
+			"maxWidth": null,
+			"minHeight": null,
+			"maxHeight": null,
+			"keepAspectRatio": false,
+			"tileOpacity": 1,
+			"fillOpacity": 1,
+			"lineOpacity": 1,
+			"hollow": false,
+			"color": "#0099DB",
+			"renderMode": "Ellipse",
+			"showName": true,
+			"tilesetId": null,
+			"tileRenderMode": "FitInside",
+			"tileRect": null,
+			"uiTileRect": null,
+			"nineSliceBorders": [],
+			"maxCount": 0,
+			"limitScope": "PerLevel",
+			"limitBehavior": "MoveLastOne",
+			"pivotX": 0.5,
+			"pivotY": 0.5,
 			"fieldDefs": []
 		}
 	], "tilesets": [
@@ -699,6 +734,22 @@
 							"fieldInstances": [],
 							"__worldX": 650,
 							"__worldY": 550
+						},
+						{
+							"__identifier": "pickup",
+							"__grid": [12,6],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#0099DB",
+							"iid": "570ed080-e4f0-11f1-bfca-5d4a475ab6d6",
+							"width": 25,
+							"height": 25,
+							"defUid": 29,
+							"px": [625,325],
+							"fieldInstances": [],
+							"__worldX": 575,
+							"__worldY": 225
 						}
 					]
 				},
@@ -1348,6 +1399,38 @@
 							"fieldInstances": [],
 							"__worldX": 3112,
 							"__worldY": 700
+						},
+						{
+							"__identifier": "enemy",
+							"__grid": [4,7],
+							"__pivot": [0,0],
+							"__tags": [],
+							"__tile": { "tilesetUid": 8, "x": 0, "y": 0, "w": 60, "h": 60 },
+							"__smartColor": "#D77643",
+							"iid": "a645db40-e4f0-11f1-bfca-0b8a703673a7",
+							"width": 50,
+							"height": 50,
+							"defUid": 15,
+							"px": [200,350],
+							"fieldInstances": [],
+							"__worldX": 2862,
+							"__worldY": 250
+						},
+						{
+							"__identifier": "pickup",
+							"__grid": [4,14],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#0099DB",
+							"iid": "60ceb1d0-e4f0-11f1-bfca-fd583e05b453",
+							"width": 25,
+							"height": 25,
+							"defUid": 29,
+							"px": [225,725],
+							"fieldInstances": [],
+							"__worldX": 2887,
+							"__worldY": 625
 						}
 					]
 				},
@@ -1919,6 +2002,22 @@
 							"fieldInstances": [],
 							"__worldX": 1706,
 							"__worldY": 700
+						},
+						{
+							"__identifier": "pickup",
+							"__grid": [6,7],
+							"__pivot": [0.5,0.5],
+							"__tags": [],
+							"__tile": null,
+							"__smartColor": "#0099DB",
+							"iid": "592ea340-e4f0-11f1-bfca-7bbcc6b69ea6",
+							"width": 25,
+							"height": 25,
+							"defUid": 29,
+							"px": [325,375],
+							"fieldInstances": [],
+							"__worldX": 1631,
+							"__worldY": 275
 						}
 					]
 				},
