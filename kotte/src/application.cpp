@@ -667,107 +667,74 @@ namespace kotte
         const TileRange visible_tiles = map_.tiles_overlapping(world_view, tile_size_);
         std::size_t tiles_rendered = 0;
 
-        // Draw the floor first.
-        for (int y = visible_tiles.first_row;
-            y < visible_tiles.past_last_row;
-            ++y)
-        {
-            for (int x = visible_tiles.first_column;
-                x < visible_tiles.past_last_column;
-                ++x)
-            {
-                const Vector2 world_position{
+        for(int y = visible_tiles.first_row; y < visible_tiles.past_last_row; ++y){
+            for(int x = visible_tiles.first_column; x < visible_tiles.past_last_column; ++x){
+                const Tile& tile = map_.at(x, y);
+                const Vector2 tile_world_position{
                     static_cast<float>(x * tile_size_),
                     static_cast<float>(y * tile_size_)
                 };
 
-                const Vector2 screen_position =
-                    camera_.world_to_screen(world_position);
+                const Vector2 tile_screen_position =
+                    camera_.world_to_screen(tile_world_position);
 
-                DrawRectangle(
-                    static_cast<int>(std::floor(screen_position.x)),
-                    static_cast<int>(std::floor(screen_position.y)),
-                    tile_size_,
-                    tile_size_,
-                    floor_colors_[map_.at(x, y).variation % 3]
-                );
+                if (tile.type == TileType::wall)
+                {
+                    const Rectangle source_rectangle{
+                        0.0f,
+                        0.0f,
+                        static_cast<float>(wall_texture.width),
+                        static_cast<float>(wall_texture.height)
+                    };
 
-                ++tiles_rendered;
+                    const Rectangle destination_rectangle{
+                        tile_screen_position.x,
+                        tile_screen_position.y,
+                        static_cast<float>(tile_size_),
+                        static_cast<float>(tile_size_)
+                    };
+
+                    DrawTexturePro(
+                        wall_texture,
+                        source_rectangle,
+                        destination_rectangle,
+                        Vector2{ 0.0f, 0.0f },
+                        0.0f,
+                        WHITE
+                    );
+                }
+                else
+                {
+                    const Rectangle source_rectangle{
+                        0.0f,
+                        0.0f,
+                        static_cast<float>(floor_texture.width),
+                        static_cast<float>(floor_texture.height)
+                    };
+
+                    const Rectangle destination_rectangle{
+                        tile_screen_position.x +
+                            (static_cast<float>(tile_size_) -
+                                static_cast<float>(floor_texture.width)) / 2.0f,
+
+                        tile_screen_position.y +
+                            static_cast<float>(tile_size_) -
+                                static_cast<float>(floor_texture.height),
+
+                        static_cast<float>(floor_texture.width),
+                        static_cast<float>(floor_texture.height)
+                    };
+
+                    DrawTexturePro(
+                        floor_texture,
+                        source_rectangle,
+                        destination_rectangle,
+                        Vector2{ 0.0f, 0.0f },
+                        0.0f,
+                        WHITE
+                    );
+                }
             }
-        }
-
-        // Get the currently loaded LDtk level.
-        const LdtkLevel& current_level =
-            ldtk_loader_.get_level("level_01");
-
-        // Draw individual wall tiles using LDtk source rectangles.
-        for (const LdtkTile& tile : current_level.wall_tiles)
-        {
-            const Rectangle world_bounds{
-                tile.world_position.x,
-                tile.world_position.y,
-                static_cast<float>(tile_size_),
-                static_cast<float>(tile_size_)
-            };
-
-            if (!CheckCollisionRecs(world_bounds, world_view))
-            {
-                continue;
-            }
-
-            const Vector2 screen_position =
-                camera_.world_to_screen(tile.world_position);
-
-            const Rectangle destination{
-                screen_position.x,
-                screen_position.y,
-                static_cast<float>(tile_size_),
-                static_cast<float>(tile_size_)
-            };
-
-            DrawTexturePro(
-                wall_texture,
-                tile.source_rectangle,
-                destination,
-                Vector2{ 0.0f, 0.0f },
-                0.0f,
-                WHITE
-            );
-        }
-
-        // Draw individual crate tiles using LDtk source rectangles.
-        for (const LdtkTile& tile : current_level.crate_tiles)
-        {
-            const Rectangle world_bounds{
-                tile.world_position.x,
-                tile.world_position.y,
-                static_cast<float>(tile_size_),
-                static_cast<float>(tile_size_)
-            };
-
-            if (!CheckCollisionRecs(world_bounds, world_view))
-            {
-                continue;
-            }
-
-            const Vector2 screen_position =
-                camera_.world_to_screen(tile.world_position);
-
-            const Rectangle destination{
-                screen_position.x,
-                screen_position.y,
-                static_cast<float>(tile_size_),
-                static_cast<float>(tile_size_)
-            };
-
-            DrawTexturePro(
-                crate_texture,
-                tile.source_rectangle,
-                destination,
-                Vector2{ 0.0f, 0.0f },
-                0.0f,
-                WHITE
-            );
         }
 
         const SpatialQuery spatial_query = spatial_grid_.query(world_view);
@@ -808,12 +775,6 @@ namespace kotte
         for(const EntityHandle entity_handle : spatial_query.entity_handles){
             const Entity* visible_candidate = entities_.try_get(entity_handle);
             if(visible_candidate == nullptr){
-                continue;
-            }
-
-            // Crates are rendered from LDtk tile data above.
-            if (visible_candidate->kind == EntityKind::crate)
-            {
                 continue;
             }
 
