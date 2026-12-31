@@ -16,6 +16,7 @@ namespace kotte
         place_bomb,
         restart_round,
         quit,
+        reload_textures,
         count
     };
 

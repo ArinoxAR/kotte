@@ -79,6 +79,48 @@ namespace kotte
             request_exit();
         }
 
+        if (input_.is_pressed(GameAction::reload_textures))
+        {
+            try
+            {
+                bool all_reloaded = true;
+
+                all_reloaded =
+                    asset_manager_.reload(AssetId::floor) && all_reloaded;
+
+                all_reloaded =
+                    asset_manager_.reload(AssetId::wall) && all_reloaded;
+
+                all_reloaded =
+                    asset_manager_.reload(AssetId::crate) && all_reloaded;
+
+                all_reloaded =
+                    asset_manager_.reload(AssetId::player) && all_reloaded;
+
+                all_reloaded =
+                    asset_manager_.reload(AssetId::enemy) && all_reloaded;
+
+                all_reloaded =
+                    asset_manager_.reload(AssetId::pickup) && all_reloaded;
+
+                all_reloaded =
+                    asset_manager_.reload(AssetId::bomb) && all_reloaded;
+
+                all_reloaded =
+                    asset_manager_.reload(AssetId::explosion) && all_reloaded;
+
+                TraceLog(
+                    all_reloaded ? LOG_INFO : LOG_WARNING,
+                    all_reloaded
+                    ? "All textures reloaded successfully."
+                    : "One or more textures could not be reloaded.");
+            }
+            catch (...)
+            {
+                TraceLog(LOG_WARNING, "Texture reload failed.");
+            }
+        }
+
         frame_actions_.restart_round =
             input_.is_pressed(GameAction::restart_round);
 

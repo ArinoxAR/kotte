@@ -48,4 +48,32 @@ namespace kotte
 
         return new_iterator->second;
     }
+
+    bool AssetManager::reload(AssetId id)
+    {
+        const std::string path =
+            registry_.path(id).string();
+
+        const Texture2D replacement =
+            LoadTexture(path.c_str());
+
+        if (!IsTextureValid(replacement))
+        {
+            return false;
+        }
+
+        const auto iterator = textures_.find(id);
+
+        if (iterator != textures_.end())
+        {
+            UnloadTexture(iterator->second);
+            iterator->second = replacement;
+        }
+        else
+        {
+            textures_.emplace(id, replacement);
+        }
+
+        return true;
+    }
 }

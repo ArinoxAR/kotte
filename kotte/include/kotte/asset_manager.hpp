@@ -17,6 +17,7 @@ namespace kotte
         AssetManager& operator=(const AssetManager&) = delete;
 
         [[nodiscard]] const Texture2D& texture(AssetId id);
+        [[nodiscard]] bool reload(AssetId id);
 
     private:
         AssetRegistry registry_;

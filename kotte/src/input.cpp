@@ -50,7 +50,8 @@ namespace kotte
                 { "MOVE_RIGHT", GameAction::move_right },
                 { "PLACE_BOMB", GameAction::place_bomb },
                 { "RESTART_ROUND", GameAction::restart_round },
-                { "QUIT", GameAction::quit }
+                { "QUIT", GameAction::quit },
+                { "RELOAD_TEXTURES", GameAction::reload_textures }
             };
 
             const auto found = actions.find(to_upper(name));
@@ -79,7 +80,8 @@ namespace kotte
                 { "SPACE", KEY_SPACE },
                 { "R", KEY_R },
                 { "Q", KEY_Q },
-                { "ESCAPE", KEY_ESCAPE }
+                { "ESCAPE", KEY_ESCAPE },
+                { "F5", KEY_F5 }
             };
 
             const auto found = keys.find(to_upper(name));
@@ -121,6 +123,9 @@ namespace kotte
 
         bindings_[static_cast<std::size_t>(GameAction::quit)] =
         { KEY_ESCAPE, KEY_Q };
+
+        bindings_[static_cast<std::size_t>(GameAction::reload_textures)] =
+        { KEY_F5 };
     }
 
     void InputSystem::load_from_file(
