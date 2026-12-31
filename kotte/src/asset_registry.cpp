@@ -27,6 +27,12 @@ namespace kotte
 
         case AssetId::pickup:
             return "pickup";
+
+        case AssetId::bomb:
+            return "bomb";
+
+        case AssetId::explosion:
+            return "explosion";
         }
 
         return "unknown";
@@ -99,6 +105,14 @@ namespace kotte
             {
                 registry.add(AssetId::pickup, tileset.image_path);
             }
+            else if (tileset.identifier == "bomb")
+            {
+                registry.add(AssetId::bomb, tileset.image_path);
+            }
+            else if (tileset.identifier == "explosion")
+            {
+                registry.add(AssetId::explosion, tileset.image_path);
+            }
         }
 
         // Verify that all required assets were registered.
@@ -108,7 +122,9 @@ namespace kotte
                 AssetId::crate,
                 AssetId::player,
                 AssetId::enemy,
-                AssetId::pickup
+                AssetId::pickup,
+                AssetId::bomb,
+                AssetId::explosion
         })
         {
             static_cast<void>(registry.path(id));

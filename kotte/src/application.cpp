@@ -644,6 +644,12 @@ namespace kotte
         const Texture2D& pickup_texture =
             asset_manager_.texture(AssetId::pickup);
 
+        const Texture2D& bomb_texture =
+            asset_manager_.texture(AssetId::bomb);
+
+        const Texture2D& explosion_texture =
+            asset_manager_.texture(AssetId::explosion);
+
         static bool texture_test_logged = false;
 
         if (!texture_test_logged)
@@ -775,13 +781,23 @@ namespace kotte
                 const Vector2 screen_position = camera_.world_to_screen({bounds.x, bounds.y});
                 bounds.x = screen_position.x;
                 bounds.y = screen_position.y;
-                renderer_.submit({
+                RenderCommand command{
                     bounds,
-                    blast_color_,
+                    WHITE,
                     RenderLayer::effect,
                     tile_world_centre.y,
                     0.3f
-                });
+                };
+
+                command.texture = explosion_texture;
+                command.source_rectangle = {
+                    0.0f,
+                    0.0f,
+                    static_cast<float>(explosion_texture.width),
+                    static_cast<float>(explosion_texture.height)
+                };
+
+                renderer_.submit(command);
             }
         }
 
@@ -863,6 +879,18 @@ namespace kotte
                 command.texture = pickup_texture;
                 command.source_rectangle =
                     visible_candidate->source_rectangle;
+                command.color = WHITE;
+            }
+
+            if (visible_candidate->kind == EntityKind::bomb)
+            {
+                command.texture = bomb_texture;
+                command.source_rectangle = {
+                    0.0f,
+                    0.0f,
+                    static_cast<float>(bomb_texture.width),
+                    static_cast<float>(bomb_texture.height)
+                };
                 command.color = WHITE;
             }
 
