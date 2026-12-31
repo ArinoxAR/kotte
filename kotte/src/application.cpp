@@ -293,19 +293,37 @@ namespace kotte
         }
     }
 
-    void Application::apply_structural_mutations(){
-        // Entity storage and every derived index change only at this boundary.
-        if (frame_actions_.restart_round) {
+    void Application::apply_structural_mutations()
+    {
+        // Restart the current level when requested.
+        if (frame_actions_.restart_round)
+        {
             restart_round();
             return;
         }
 
         apply_entity_destructions();
 
-        if (round_state_ == RoundState::playing && enemy_handles_.empty()) {
+        // Check whether all enemies have been defeated.
+        if (round_state_ == RoundState::playing && enemy_handles_.empty())
+        {
+            if (current_level_index_ < 2)
+            {
+                // Advance to the next level.
+                round_state_ = RoundState::playing;
+
+                player_blast_range_ = bomb_blast_range_;
+                score_ = 0;
+                last_combo_ = 0;
+
+                load_level(current_level_index_ + 1);
+                return;
+            }
+
+            // All three levels have been completed.
             round_state_ = RoundState::won;
         }
-        
+
         apply_bomb_placements();
     }
 
@@ -348,8 +366,7 @@ namespace kotte
         score_ = 0;
         last_combo_ = 0;
 
-        populate_entities();
-        initialize_enemies();
+        load_level(current_level_index_);
     }
 
     void Application::update_presentation(float delta_time){
@@ -762,8 +779,26 @@ namespace kotte
         }
 
         // Get the currently loaded LDtk level.
+        const char* level_id = nullptr;
+
+        switch (current_level_index_)
+        {
+        case 0:
+            level_id = "level_01";
+            break;
+        case 1:
+            level_id = "level_02";
+            break;
+        case 2:
+            level_id = "level_03";
+            break;
+        default:
+            level_id = "level_01";
+            break;
+        }
+
         const LdtkLevel& current_level =
-            ldtk_loader_.get_level("level_01");
+            ldtk_loader_.get_level(level_id);
 
         // Draw wall tiles using their LDtk source rectangles.
         for (const LdtkTile& tile : current_level.wall_tiles)
@@ -1059,10 +1094,96 @@ namespace kotte
         DrawText(round_state_text, 10, window_.height() - 102, 24, RAYWHITE);
     }
 
+    void Application::load_level(std::size_t level_index)
+    {
+        // Remove all entities from the previous level.
+        for (const EntityHandle handle : all_entity_handles_)
+        {
+            Entity* existing = entities_.try_get(handle);
+
+            if (existing == nullptr)
+            {
+                continue;
+            }
+
+            spatial_grid_.remove(handle, entity_world_bounds(*existing));
+
+            const bool destroyed = entities_.destroy(handle);
+            assert(destroyed);
+            (void)destroyed;
+        }
+
+        // Clear old entity references and gameplay requests.
+        all_entity_handles_.clear();
+        enemy_handles_.clear();
+        active_bomb_handles_.clear();
+        pickup_handles_.clear();
+
+        place_bomb_requests_.clear();
+        bomb_detonated_facts_.clear();
+        destroy_entity_requests_.clear();
+        blast_effects_.clear();
+
+        // Select the requested level.
+        current_level_index_ = level_index;
+
+        const char* level_id = nullptr;
+
+        switch (current_level_index_)
+        {
+        case 0:
+            level_id = "level_01";
+            break;
+        case 1:
+            level_id = "level_02";
+            break;
+        case 2:
+            level_id = "level_03";
+            break;
+        default:
+            level_id = "level_01";
+            current_level_index_ = 0;
+            break;
+        }
+
+        // Rebuild the map and spatial grid.
+        map_ = ldtk_loader_.create_tile_map(level_id);
+
+        spatial_grid_ = SpatialGrid{
+            {
+                static_cast<float>(map_.width() * tile_size_),
+                static_cast<float>(map_.height() * tile_size_)
+            },
+            spatial_cell_size_
+        };
+
+        // Create the new level's entities.
+        populate_entities();
+        initialize_enemies();
+    }
+
     void Application::populate_entities()
     {
+        const char* level_id = nullptr;
+
+        switch (current_level_index_)
+        {
+        case 0:
+            level_id = "level_01";
+            break;
+        case 1:
+            level_id = "level_02";
+            break;
+        case 2:
+            level_id = "level_03";
+            break;
+        default:
+            level_id = "level_01";
+            break;
+        }
+
         const LdtkLevel& level =
-            ldtk_loader_.get_level("level_01");
+            ldtk_loader_.get_level(level_id);
 
         entities_.reserve(map_.tile_count() / 2);
 

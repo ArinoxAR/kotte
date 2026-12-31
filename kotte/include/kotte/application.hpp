@@ -117,6 +117,7 @@ namespace kotte
             std::uint8_t range);
         void update_camera(float delta_time) noexcept;
         void render();
+        void load_level(std::size_t level_index);
         void populate_entities();
         void initialize_enemies();
         [[nodiscard]] Entity& entity(EntityHandle handle) noexcept;
@@ -188,6 +189,7 @@ namespace kotte
         CollisionDiagnostics collision_diagnostics_;
         std::uint64_t seed_;
         EntityHandle player_handle_;
+        std::size_t current_level_index_ = 0;
         bool exit_requested_ = false;
         RoundState round_state_ = RoundState::playing;
     };
