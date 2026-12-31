@@ -700,6 +700,12 @@ namespace kotte
         const Texture2D& crate_texture =
             asset_manager_.texture(AssetId::crate);
 
+        const Texture2D& player_texture =
+            asset_manager_.texture(AssetId::player);
+
+        const Texture2D& enemy_texture =
+            asset_manager_.texture(AssetId::enemy);
+
         const Texture2D& pickup_texture =
             asset_manager_.texture(AssetId::pickup);
 
@@ -948,6 +954,23 @@ namespace kotte
                     static_cast<float>(tile_size_),
                     static_cast<float>(tile_size_)
                 };
+            }
+
+            if (visible_candidate->kind == EntityKind::player &&
+                visible_candidate->has_texture_tile)
+            {
+                command.texture = player_texture;
+                command.source_rectangle =
+                    visible_candidate->source_rectangle;
+                command.color = WHITE;
+            }
+            else if (visible_candidate->kind == EntityKind::enemy &&
+                visible_candidate->has_texture_tile)
+            {
+                command.texture = enemy_texture;
+                command.source_rectangle =
+                    visible_candidate->source_rectangle;
+                command.color = WHITE;
             }
 
             if (visible_candidate->kind == EntityKind::pickup &&
