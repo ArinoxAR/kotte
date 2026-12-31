@@ -178,6 +178,25 @@ namespace kotte
                             y + entity_height / 2.0f
                         };
 
+                        // Read the entity's assigned tile from LDtk.
+                        // Some entities may not have a tile, so check for null first.
+                        const auto& source_tile = instance.at("__tile");
+
+                        if (!source_tile.is_null())
+                        {
+                            entity.tileset_uid =
+                                source_tile.at("tilesetUid").get<int>();
+
+                            entity.source_rectangle = {
+                                source_tile.at("x").get<float>(),
+                                source_tile.at("y").get<float>(),
+                                source_tile.at("w").get<float>(),
+                                source_tile.at("h").get<float>()
+                            };
+
+                            entity.has_tile = true;
+                        }
+
                         level.entities.push_back(std::move(entity));
                     }
                 }

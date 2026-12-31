@@ -13,6 +13,9 @@ namespace kotte
     {
         std::string identifier;
         Vector2 world_position{};
+        int tileset_uid = -1;
+        Rectangle source_rectangle{};
+        bool has_tile = false;
     };
 
     struct LdtkTile final

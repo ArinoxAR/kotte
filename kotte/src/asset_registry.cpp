@@ -24,6 +24,9 @@ namespace kotte
 
         case AssetId::enemy:
             return "enemy";
+
+        case AssetId::pickup:
+            return "pickup";
         }
 
         return "unknown";
@@ -92,6 +95,10 @@ namespace kotte
             {
                 registry.add(AssetId::enemy, tileset.image_path);
             }
+            else if (tileset.identifier == "pickup")
+            {
+                registry.add(AssetId::pickup, tileset.image_path);
+            }
         }
 
         // Verify that all required assets were registered.
@@ -100,7 +107,8 @@ namespace kotte
                 AssetId::wall,
                 AssetId::crate,
                 AssetId::player,
-                AssetId::enemy
+                AssetId::enemy,
+                AssetId::pickup
         })
         {
             static_cast<void>(registry.path(id));

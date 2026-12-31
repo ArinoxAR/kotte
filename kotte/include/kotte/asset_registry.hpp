@@ -16,7 +16,8 @@ namespace kotte
         wall,
         crate,
         player,
-        enemy
+        enemy,
+        pickup
     };
 
     [[nodiscard]] std::string_view to_string(

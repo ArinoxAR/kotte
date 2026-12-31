@@ -36,5 +36,9 @@ namespace kotte
         Vector2 world_position{};
         CardinalDirection movement_heading = CardinalDirection::right;
         std::optional<BombState> bomb_state;
+
+        // Texture information loaded from LDtk
+        Rectangle source_rectangle{};
+        bool has_texture_tile = false;
     };
 }

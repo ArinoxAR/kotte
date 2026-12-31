@@ -33,7 +33,6 @@ namespace kotte
         input_.load_from_file("config/controls.cfg");
 
         populate_entities();
-        spawn_initial_pickup();
         initialize_enemies();
     }
 
@@ -308,7 +307,6 @@ namespace kotte
         last_combo_ = 0;
 
         populate_entities();
-        spawn_initial_pickup();
         initialize_enemies();
     }
 
@@ -593,7 +591,7 @@ namespace kotte
                 // Player-hit consequences are outside the Week 6 lifetime seam.
                 break;
             case EntityKind::pickup:
-                destroy_entity_requests_.push_back({ handle });
+                // Pickups are not destroyed by bomb explosions
                 break;
             }
 
@@ -642,6 +640,9 @@ namespace kotte
 
         const Texture2D& crate_texture =
             asset_manager_.texture(AssetId::crate);
+
+        const Texture2D& pickup_texture =
+            asset_manager_.texture(AssetId::pickup);
 
         static bool texture_test_logged = false;
 
@@ -856,6 +857,15 @@ namespace kotte
                 };
             }
 
+            if (visible_candidate->kind == EntityKind::pickup &&
+                visible_candidate->has_texture_tile)
+            {
+                command.texture = pickup_texture;
+                command.source_rectangle =
+                    visible_candidate->source_rectangle;
+                command.color = WHITE;
+            }
+
             renderer_.submit(command);
         }
         renderer_.sort();
@@ -1037,15 +1047,25 @@ namespace kotte
             {
                 kind = EntityKind::enemy;
             }
+            else if (source_entity.identifier == "pickup")
+            {
+                kind = EntityKind::pickup;
+            }
             else
             {
                 continue;
             }
 
-            const Entity new_entity{
+            Entity new_entity{
                 kind,
                 source_entity.world_position
             };
+
+            new_entity.source_rectangle =
+                source_entity.source_rectangle;
+
+            new_entity.has_texture_tile =
+                source_entity.has_tile;
 
             const EntityHandle handle =
                 entities_.create(new_entity);
@@ -1064,40 +1084,11 @@ namespace kotte
             {
                 enemy_handles_.push_back(handle);
             }
+            else if (kind == EntityKind::pickup)
+            {
+                pickup_handles_.push_back(handle);
+            }
         }
-    }
-
-    void Application::spawn_initial_pickup() {
-        const Vector2 pickup_position_1{
-            tile_size_ * 10.5f,
-            tile_size_ * 10.5f + 50.0f
-        };
-
-        const Vector2 pickup_position_2{
-            tile_size_ * 80.5f,
-            tile_size_ * 100.5f + 10.0f
-        };
-
-        const Entity pickup_1{
-            EntityKind::pickup,
-            pickup_position_1
-        };
-
-        const Entity pickup_2{
-            EntityKind::pickup,
-            pickup_position_2
-        };
-
-        const EntityHandle handle_1 = entities_.create(pickup_1);
-        const EntityHandle handle_2 = entities_.create(pickup_2);
-
-        all_entity_handles_.push_back(handle_1);
-        all_entity_handles_.push_back(handle_2);
-        pickup_handles_.push_back(handle_1);
-        pickup_handles_.push_back(handle_2);
-
-        spatial_grid_.insert(handle_1, entity_world_bounds(pickup_1));
-        spatial_grid_.insert(handle_2, entity_world_bounds(pickup_2));
     }
 
     void Application::initialize_enemies(){
