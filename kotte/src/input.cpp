@@ -69,19 +69,47 @@ namespace kotte
         {
             static const std::unordered_map<std::string, int> keys
             {
-                { "W", KEY_W },
-                { "A", KEY_A },
-                { "S", KEY_S },
-                { "D", KEY_D },
+                // Letters
+                { "A", KEY_A },{ "B", KEY_B },{ "C", KEY_C },
+                { "D", KEY_D },{ "E", KEY_E },{ "F", KEY_F },
+                { "G", KEY_G },{ "H", KEY_H },{ "I", KEY_I },
+                { "J", KEY_J },{ "K", KEY_K },{ "L", KEY_L },
+                { "M", KEY_M },{ "N", KEY_N },{ "O", KEY_O },
+                { "P", KEY_P },{ "Q", KEY_Q },{ "R", KEY_R },
+                { "S", KEY_S },{ "T", KEY_T },{ "U", KEY_U },
+                { "V", KEY_V },{ "W", KEY_W },{ "X", KEY_X },
+                { "Y", KEY_Y },{ "Z", KEY_Z },
+
+                // Arrow keys
                 { "UP", KEY_UP },
                 { "DOWN", KEY_DOWN },
                 { "LEFT", KEY_LEFT },
                 { "RIGHT", KEY_RIGHT },
+
+                // Special keys
                 { "SPACE", KEY_SPACE },
-                { "R", KEY_R },
-                { "Q", KEY_Q },
+                { "ENTER", KEY_ENTER },
                 { "ESCAPE", KEY_ESCAPE },
-                { "F5", KEY_F5 }
+                { "TAB", KEY_TAB },
+                { "BACKSPACE", KEY_BACKSPACE },
+                { "DELETE", KEY_DELETE },
+                { "INSERT", KEY_INSERT },
+
+                // Modifiers
+                { "LEFT_SHIFT", KEY_LEFT_SHIFT },
+                { "RIGHT_SHIFT", KEY_RIGHT_SHIFT },
+                { "LEFT_CONTROL", KEY_LEFT_CONTROL },
+                { "RIGHT_CONTROL", KEY_RIGHT_CONTROL },
+                { "LEFT_ALT", KEY_LEFT_ALT },
+                { "RIGHT_ALT", KEY_RIGHT_ALT },
+
+                // Function keys
+                { "F1", KEY_F1 },{ "F2", KEY_F2 },
+                { "F3", KEY_F3 },{ "F4", KEY_F4 },
+                { "F5", KEY_F5 },{ "F6", KEY_F6 },
+                { "F7", KEY_F7 },{ "F8", KEY_F8 },
+                { "F9", KEY_F9 },{ "F10", KEY_F10 },
+                { "F11", KEY_F11 },{ "F12", KEY_F12 }
             };
 
             const auto found = keys.find(to_upper(name));
