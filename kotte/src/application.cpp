@@ -892,7 +892,7 @@ namespace kotte
                 continue;
             }
 
-            Rectangle bounds = entity_world_bounds(*visible_candidate);
+            Rectangle bounds = entity_visual_bounds(*visible_candidate);
             ++exact_visibility_tests;
             if(!CheckCollisionRecs(bounds, world_view)){
                 continue;
@@ -1386,6 +1386,31 @@ namespace kotte
             size.x,
             size.y
         };
+    }
+
+    Rectangle Application::entity_visual_bounds(
+        const Entity& entity) const noexcept
+    {
+        if (entity.has_texture_tile &&
+            (entity.kind == EntityKind::player ||
+                entity.kind == EntityKind::enemy ||
+                entity.kind == EntityKind::pickup))
+        {
+            const float width =
+                entity.source_rectangle.width;
+
+            const float height =
+                entity.source_rectangle.height;
+
+            return {
+                entity.world_position.x - width / 2.0f,
+                entity.world_position.y - height / 2.0f,
+                width,
+                height
+            };
+        }
+
+        return entity_world_bounds(entity);
     }
 
     Rectangle Application::entity_collision_bounds(
