@@ -19,6 +19,9 @@ namespace kotte
         RenderLayer layer = RenderLayer::world;
         float depth = 0.0f;
         float roundness = 0.0f;
+
+        Texture2D texture{};
+        Rectangle source_rectangle{};
     };
 
     class Renderer final {

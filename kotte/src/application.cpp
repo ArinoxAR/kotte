@@ -20,6 +20,9 @@ namespace kotte
         , camera_{window_.size()}
         , random_{seed}
         , ldtk_loader_{"levels/kotte.ldtk"}
+        , asset_manager_{
+            AssetRegistry::from_ldtk(ldtk_loader_)
+        }
         , map_{ldtk_loader_.create_tile_map("level_01")}
         , spatial_grid_{{
             static_cast<float>(map_.width() * tile_size_),
@@ -628,6 +631,38 @@ namespace kotte
     void Application::render(){
         Frame frame{background_color_};
 
+
+        // Temporary test: verify that LDtk textures load through AssetManager.
+        const Texture2D& floor_texture =
+            asset_manager_.texture(AssetId::floor);
+        static_cast<void>(floor_texture);
+
+        const Texture2D& wall_texture =
+            asset_manager_.texture(AssetId::wall);
+
+        const Texture2D& crate_texture =
+            asset_manager_.texture(AssetId::crate);
+
+        static bool texture_test_logged = false;
+
+        if (!texture_test_logged)
+        {
+            TraceLog(
+                LOG_INFO,
+                "Wall texture loaded: %i x %i",
+                wall_texture.width,
+                wall_texture.height);
+
+            TraceLog(
+                LOG_INFO,
+                "Crate texture loaded: %i x %i",
+                crate_texture.width,
+                crate_texture.height);
+
+            texture_test_logged = true;
+        }
+
+
         const Rectangle world_view = camera_.world_view();
         const TileRange visible_tiles = map_.tiles_overlapping(world_view, tile_size_);
         std::size_t tiles_rendered = 0;
@@ -635,23 +670,70 @@ namespace kotte
         for(int y = visible_tiles.first_row; y < visible_tiles.past_last_row; ++y){
             for(int x = visible_tiles.first_column; x < visible_tiles.past_last_column; ++x){
                 const Tile& tile = map_.at(x, y);
-                const Color color = tile.type == TileType::wall
-                    ? wall_color_
-                    : floor_colors_[tile.variation % 3];
-
                 const Vector2 tile_world_position{
                     static_cast<float>(x * tile_size_),
                     static_cast<float>(y * tile_size_)
                 };
-                const Vector2 tile_screen_position = camera_.world_to_screen(tile_world_position);
 
-                DrawRectangle(
-                    static_cast<int>(std::floor(tile_screen_position.x)),
-                    static_cast<int>(std::floor(tile_screen_position.y)),
-                    tile_size_ - 1,
-                    tile_size_ - 1,
-                    color);
-                ++tiles_rendered;
+                const Vector2 tile_screen_position =
+                    camera_.world_to_screen(tile_world_position);
+
+                if (tile.type == TileType::wall)
+                {
+                    const Rectangle source_rectangle{
+                        0.0f,
+                        0.0f,
+                        static_cast<float>(wall_texture.width),
+                        static_cast<float>(wall_texture.height)
+                    };
+
+                    const Rectangle destination_rectangle{
+                        tile_screen_position.x,
+                        tile_screen_position.y,
+                        static_cast<float>(tile_size_),
+                        static_cast<float>(tile_size_)
+                    };
+
+                    DrawTexturePro(
+                        wall_texture,
+                        source_rectangle,
+                        destination_rectangle,
+                        Vector2{ 0.0f, 0.0f },
+                        0.0f,
+                        WHITE
+                    );
+                }
+                else
+                {
+                    const Rectangle source_rectangle{
+                        0.0f,
+                        0.0f,
+                        static_cast<float>(floor_texture.width),
+                        static_cast<float>(floor_texture.height)
+                    };
+
+                    const Rectangle destination_rectangle{
+                        tile_screen_position.x +
+                            (static_cast<float>(tile_size_) -
+                                static_cast<float>(floor_texture.width)) / 2.0f,
+
+                        tile_screen_position.y +
+                            static_cast<float>(tile_size_) -
+                                static_cast<float>(floor_texture.height),
+
+                        static_cast<float>(floor_texture.width),
+                        static_cast<float>(floor_texture.height)
+                    };
+
+                    DrawTexturePro(
+                        floor_texture,
+                        source_rectangle,
+                        destination_rectangle,
+                        Vector2{ 0.0f, 0.0f },
+                        0.0f,
+                        WHITE
+                    );
+                }
             }
         }
 
@@ -709,13 +791,43 @@ namespace kotte
             const RenderLayer layer = visible_candidate->kind == EntityKind::bomb
                 ? RenderLayer::ground
                 : RenderLayer::world;
-            renderer_.submit({
+            RenderCommand command{
                 bounds,
                 entity_color(visible_candidate->kind),
                 layer,
                 visible_candidate->world_position.y,
                 entity_roundness(visible_candidate->kind)
-            });
+            };
+
+            if (visible_candidate->kind == EntityKind::crate)
+            {
+                command.texture = crate_texture;
+                command.source_rectangle = {
+                    0.0f,
+                    0.0f,
+                    static_cast<float>(crate_texture.width),
+                    static_cast<float>(crate_texture.height)
+                };
+
+                const Vector2 crate_top_left{
+                    visible_candidate->world_position.x -
+                    static_cast<float>(tile_size_) / 2.0f,
+                    visible_candidate->world_position.y -
+                    static_cast<float>(tile_size_) / 2.0f
+                };
+
+                const Vector2 crate_screen_position =
+                    camera_.world_to_screen(crate_top_left);
+
+                command.screen_bounds = {
+                    crate_screen_position.x,
+                    crate_screen_position.y,
+                    static_cast<float>(tile_size_),
+                    static_cast<float>(tile_size_)
+                };
+            }
+
+            renderer_.submit(command);
         }
         renderer_.sort();
         renderer_.execute();
@@ -819,7 +931,7 @@ namespace kotte
             "world: {} x {} tiles | {} total", map_.width(), map_.height(), map_.tile_count());
         DrawText(diagnostics.c_str(), 10, window_.height() - 54, 20, RAYWHITE);
 
-        DrawText("move: WASD/arrows | bomb: Space | restart: R | quit: Q/Escape", 10, window_.height() - 30, 20, LIGHTGRAY);
+        DrawText("move: arrows | bomb: Space | restart: R | quit: Q/Escape", 10, window_.height() - 30, 20, LIGHTGRAY);
 
         const char* round_state_text = "PLAYING";
 

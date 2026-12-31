@@ -1,6 +1,7 @@
 #pragma once
 
 #include "kotte/camera.hpp"
+#include "kotte/asset_manager.hpp"
 #include "kotte/entity.hpp"
 #include "kotte/entity_store.hpp"
 #include "kotte/random.hpp"
@@ -171,6 +172,7 @@ namespace kotte
         Random random_;
         Random initial_entity_random_state_;
         LdtkLoader ldtk_loader_;
+        AssetManager asset_manager_;
         TileMap map_;
         EntityStore entities_;
         std::vector<EntityHandle> all_entity_handles_;

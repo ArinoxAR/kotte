@@ -104,6 +104,8 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="src\application.cpp" />
+    <ClCompile Include="src\asset_manager.cpp" />
+    <ClCompile Include="src\asset_registry.cpp" />
     <ClCompile Include="src\camera.cpp" />
     <ClCompile Include="src\entity_store.cpp" />
     <ClCompile Include="src\input.cpp" />
@@ -116,6 +118,8 @@
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\kotte\application.hpp" />
+    <ClInclude Include="include\kotte\asset_manager.hpp" />
+    <ClInclude Include="include\kotte\asset_registry.hpp" />
     <ClInclude Include="include\kotte\camera.hpp" />
     <ClInclude Include="include\kotte\entity.hpp" />
     <ClInclude Include="include\kotte\entity_handle.hpp" />

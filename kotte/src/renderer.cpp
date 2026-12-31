@@ -21,9 +21,32 @@ namespace kotte
         });
     }
 
-    void Renderer::execute() const{
-        for(const RenderCommand& command : commands_){
-            DrawRectangleRounded(command.screen_bounds, command.roundness, 6, command.color);
+    void Renderer::execute() const
+    {
+        for (const RenderCommand& command : commands_)
+        {
+            if (IsTextureValid(command.texture) &&
+                command.source_rectangle.width > 0.0f &&
+                command.source_rectangle.height > 0.0f)
+            {
+                DrawTexturePro(
+                    command.texture,
+                    command.source_rectangle,
+                    command.screen_bounds,
+                    Vector2{ 0.0f, 0.0f },
+                    0.0f,
+                    command.color
+                );
+            }
+            else
+            {
+                DrawRectangleRounded(
+                    command.screen_bounds,
+                    command.roundness,
+                    6,
+                    command.color
+                );
+            }
         }
     }
 
